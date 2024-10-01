@@ -1,0 +1,57 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: todo-app
+
+---
+
+apiVersion: v1
+kind: Secret
+metadata:
+  name: gitlab-registry-key
+  namespace: todo-app
+type: kubernetes.io/dockerconfigjson
+data:
+  .dockerconfigjson: ewogICJhdXRocyI6IHsKICAgICJyZWdpc3RyeS5jb2RlLmZiaS5oLWRhLmRlIjogewogICAgICAidXNlcm5hbWUiOiAiYXJnb2NkIiwKICAgICAgInBhc3N3b3JkIjogImdsZHQtRFlhTlFGQnNfZXJTdEZDRnZWN3AiLAogICAgICAiZW1haWwiOiAibm90QHVzZWQuZGUiCiAgICB9CiAgfQp9Cg==
+
+---
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend-deployment
+  namespace: todo-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: frontend-deployment
+  template:
+    metadata:
+      labels:
+        app: frontend-deployment
+    spec:
+      containers:
+      - name: frontend-container
+        image: registry.code.fbi.h-da.de/devops_kubernetes/kub_project/development-frontend-container:latest
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 5173  
+      imagePullSecrets:
+      - name: gitlab-registry-key
+
+---
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend-service
+  namespace: todo-app
+spec:
+  type: NodePort
+  ports:
+  - port: 80                
+    targetPort: 5173  
+    nodePort: 30080               
+  selector:
+    app: frontend-deployment
