@@ -1,0 +1,76 @@
+.build_container_image:
+  image:
+    name: gcr.io/kaniko-project/executor:debug
+    entrypoint: [ '' ]
+  variables:
+    DOCKERFILE_LOCATION: 'unset'
+    CONTAINER_NAME: 'unset'
+    TAG_NAME: 'unset'
+  script:
+    - mkdir -p /kaniko/.docker
+    - echo "DOCKERFILE_LOCATION" $DOCKERFILE_LOCATION
+    - echo "CONTAINER_NAME" $CONTAINER_NAME
+    - echo "TAG_NAME" $TAG_NAME
+    - echo "{\"auths\":{\"$CI_REGISTRY\":{\"username\":\"$CI_REGISTRY_USER\",\"password\":\"$CI_REGISTRY_PASSWORD\"}}}" > /kaniko/.docker/config.json
+    - |
+      if [[ "$CREATE_LATEST_TAG" == "true" ]];
+      then
+      /kaniko/executor --context $DOCKERFILE_DIRECTORY --cache=true --dockerfile $DOCKERFILE_LOCATION --destination $CI_REGISTRY_IMAGE/$CONTAINER_NAME:$TAG_NAME --destination    $CI_REGISTRY_IMAGE/$CONTAINER_NAME:latest 
+      else
+      /kaniko/executor --context $DOCKERFILE_DIRECTORY --cache=true --dockerfile $DOCKERFILE_LOCATION --destination $CI_REGISTRY_IMAGE/$CONTAINER_NAME:$TAG_NAME;
+      fi
+
+stages:
+  - print_readme
+  - commit
+  - acceptance
+  - release
+
+##################################################
+# Tasks of "generate"- Stage
+##################################################
+
+variables:
+  DEVELOPMENT_FRONTEND_CONTAINER_NAME: 'development-frontend-container'
+  DEVELOPMENT_FRONTEND_CONTAINER_TAG: "${CI_COMMIT_BRANCH}_${CI_COMMIT_SHORT_SHA}"
+  DEVELOPMENT_BACKEND_CONTAINER_NAME: 'development-backend-container'
+  DEVELOPMENT_BACKEND_CONTAINER_TAG: "${CI_COMMIT_BRANCH}_${CI_COMMIT_SHORT_SHA}"
+  RELEASE_CONTAINER_NAME: 'release-container'
+  RELEASE_CONTAINER_TAG: "${CI_COMMIT_BRANCH}_${CI_COMMIT_SHORT_SHA}"
+
+
+create_frontend_development_container_image:
+  stage: commit
+  extends:
+    - .build_container_image
+  variables:
+    DOCKERFILE_DIRECTORY: $CI_PROJECT_DIR/frontend/
+    DOCKERFILE_LOCATION: $CI_PROJECT_DIR/frontend/Dockerfile
+    CONTAINER_NAME: $DEVELOPMENT_FRONTEND_CONTAINER_NAME
+    TAG_NAME: $DEVELOPMENT_FRONTEND_CONTAINER_TAG
+    CREATE_LATEST_TAG: 'true'
+  only:
+    - branches
+    - merge_requests
+    - main
+    - master
+  except:
+    - schedules
+
+create_backend_development_container_image:
+  stage: commit
+  extends:
+    - .build_container_image
+  variables:
+    DOCKERFILE_DIRECTORY: $CI_PROJECT_DIR/backend/
+    DOCKERFILE_LOCATION: $CI_PROJECT_DIR/backend/Dockerfile
+    CONTAINER_NAME: $DEVELOPMENT_BACKEND_CONTAINER_NAME
+    TAG_NAME: $DEVELOPMENT_BACKEND_CONTAINER_TAG
+    CREATE_LATEST_TAG: 'true'
+  only:
+    - branches
+    - merge_requests
+    - main
+    - master
+  except:
+    - schedules
