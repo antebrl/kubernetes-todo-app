@@ -1,21 +1,3 @@
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: todo-app
-
----
-
-apiVersion: v1
-kind: Secret
-metadata:
-  name: gitlab-registry-key
-  namespace: todo-app
-type: kubernetes.io/dockerconfigjson
-data:
-  .dockerconfigjson: ewogICJhdXRocyI6IHsKICAgICJyZWdpc3RyeS5jb2RlLmZiaS5oLWRhLmRlIjogewogICAgICAidXNlcm5hbWUiOiAiYXJnb2NkIiwKICAgICAgInBhc3N3b3JkIjogImdsZHQtRFlhTlFGQnNfZXJTdEZDRnZWN3AiLAogICAgICAiZW1haWwiOiAibm90QHVzZWQuZGUiCiAgICB9CiAgfQp9Cg==
-
----
-
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -34,7 +16,10 @@ spec:
       containers:
       - name: frontend-container
         image: registry.code.fbi.h-da.de/devops_kubernetes/kub_project/development-frontend-container:latest
-        imagePullPolicy: IfNotPresent
+        imagePullPolicy: Always
+        env:  
+        - name: REACT_APP_BACKEND_URL
+          value: "http://backend-service:8000/"
         ports:
         - containerPort: 5173  
       imagePullSecrets:
