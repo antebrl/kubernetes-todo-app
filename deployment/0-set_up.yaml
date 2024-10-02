@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: todo-app
+
+---
+
+apiVersion: v1
+kind: Secret
+metadata:
+  name: gitlab-registry-key
+  namespace: todo-app
+type: kubernetes.io/dockerconfigjson
+data:
+  .dockerconfigjson: ewogICJhdXRocyI6IHsKICAgICJyZWdpc3RyeS5jb2RlLmZiaS5oLWRhLmRlIjogewogICAgICAidXNlcm5hbWUiOiAiYXJnb2NkIiwKICAgICAgInBhc3N3b3JkIjogImdsZHQtRFlhTlFGQnNfZXJTdEZDRnZWN3AiLAogICAgICAiZW1haWwiOiAibm90QHVzZWQuZGUiCiAgICB9CiAgfQp9Cg==

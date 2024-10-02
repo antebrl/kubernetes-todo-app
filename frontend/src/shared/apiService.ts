@@ -1,6 +1,7 @@
 import axios from "axios";
 
-const baseURL: string = "http://localhost:8000/todo";
+// const baseURL: string = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
+const baseURL: string = 'https://todoapp.bluelow.eu/todo';
 
 export const fetchTaskListFromDB = async () => {
   try {

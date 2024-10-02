@@ -1,0 +1,46 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend-deployment
+  namespace: todo-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: backend-deployment
+  template:
+    metadata:
+      labels:
+        app: backend-deployment
+    spec:
+      containers:
+      - name: backend-container
+        image: registry.code.fbi.h-da.de/devops_kubernetes/kub_project/development-backend-container:latest
+        imagePullPolicy: Always
+        env:
+        - name: MONGO_URL
+          value: "mongodb://mongo-service:27017"
+        - name: DATABASE_NAME
+          value: "todo_app"
+        - name: COLLECTION_NAME
+          value: "todo_items"
+        ports:
+        - containerPort: 8000
+      imagePullSecrets:
+      - name: gitlab-registry-key
+
+---
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend-service
+  namespace: todo-app
+spec:
+  type: NodePort
+  ports:
+  - port: 8000                
+    targetPort: 8000  
+    nodePort: 30090          
+  selector:
+    app: backend-deployment
