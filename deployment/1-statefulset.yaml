@@ -1,0 +1,131 @@
+
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: nfs-storage-class
+provisioner: k8s-sigs.io/second-nfs-subdir-external-provisioner
+parameters:
+  server: 10.156.0.6
+  path: /mnt/disks/todoapp-database-disk/kubernetes
+#kubernetes.io/nfs
+---
+
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: mongo-pv
+spec:
+  capacity:
+    storage: 1Gi
+  accessModes:
+    - ReadWriteMany
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: nfs-storage-class
+  nfs:
+    server: 10.156.0.6
+    path: /mnt/disks/todoapp-database-disk/kubernetes
+  mountOptions: 
+    - nfsvers=4.1
+
+---
+
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mongo-pvc
+  namespace: todo-app
+spec:
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 1Gi
+  storageClassName: nfs-storage-class
+
+---
+
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mongo-statefulset
+  namespace: todo-app
+spec:
+  serviceName: mongo-service
+  replicas: 3
+  selector:
+    matchLabels:
+      app: mongo-statefulset
+  template:
+    metadata:
+      labels:
+        app: mongo-statefulset
+    spec:
+      containers:
+        # Hauptcontainer für MongoDB
+        - name: mongo
+          image: mongo:8.0.0
+          command: 
+            - mongod 
+            - "--bind_ip_all"
+            - "--replSet"
+            - "rs0"
+          ports:
+            - containerPort: 27017
+          volumeMounts:
+            - name: mongo-data
+              mountPath: /data/db
+          livenessProbe:
+            exec:
+              command:
+                - mongo
+                - --disableImplicitSessions
+                - --eval
+                - "db.adminCommand('ping')"
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            timeoutSeconds: 5
+            successThreshold: 1
+            failureThreshold: 6
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "mongo --eval 'rs.isMaster()' || mongod --version"]
+            initialDelaySeconds: 5
+            timeoutSeconds: 5
+      volumes:
+        - name: mongo-data
+          persistentVolumeClaim:
+            claimName: mongo-pvc
+# volumeClaimTemplates:
+# - metadata:
+#     name: mongo-data
+#   spec:
+#     accessModes: ["ReadWriteMany"]
+#     resources:
+#       requests:
+#         storage: 1Gi
+#     storageClassName: nfs-storage-class
+
+---
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: mongo-service
+  namespace: todo-app
+spec:
+  type: ClusterIP
+  clusterIP: None
+  selector:
+    app: mongo-statefulset
+  ports:
+    - port: 27017
+      targetPort: 27017
+
+
+
+
+
+
+
+
+
