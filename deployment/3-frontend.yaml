@@ -4,7 +4,7 @@ metadata:
   name: frontend-deployment
   namespace: todo-app
 spec:
-  replicas: 1
+  replicas: 2
   selector:
     matchLabels:
       app: frontend-deployment
@@ -47,3 +47,24 @@ spec:
     nodePort: 30080               
   selector:
     app: frontend-deployment
+
+---
+
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-traffic-to-frontend
+  namespace: todo-app
+spec:
+  podSelector:
+    matchLabels:
+      app: frontend-deployment
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - ipBlock:
+        cidr: 0.0.0.0/0  #change to internal ip range later on
+    ports:
+    - protocol: TCP
+      port: 5173

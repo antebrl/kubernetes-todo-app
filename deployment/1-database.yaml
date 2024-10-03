@@ -39,3 +39,26 @@ spec:
   ports:
       - port: 27017
         targetPort: 27017
+
+---
+
+# Only allow ingress traffic from backend
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-backend-to-mongo-ingress
+  namespace: todo-app
+spec:
+  podSelector:
+    matchLabels:
+      app: mongo-deployment
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels:
+          app: backend-deployment
+    ports:
+    - protocol: TCP
+      port: 27017

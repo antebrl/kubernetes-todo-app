@@ -4,7 +4,7 @@ metadata:
   name: backend-deployment
   namespace: todo-app
 spec:
-  replicas: 1
+  replicas: 2
   selector:
     matchLabels:
       app: backend-deployment
@@ -51,3 +51,24 @@ spec:
     nodePort: 30090          
   selector:
     app: backend-deployment
+
+---
+
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-backend-to-database
+  namespace: todo-app
+spec:
+  podSelector:
+    matchLabels:
+      app: backend-deployment
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - ipBlock:
+        cidr: 0.0.0.0/0  #change to internal ip range later on
+    ports:
+    - protocol: TCP
+      port: 8000
