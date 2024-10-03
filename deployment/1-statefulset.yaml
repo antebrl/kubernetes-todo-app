@@ -1,46 +1,33 @@
-
 apiVersion: storage.k8s.io/v1
 kind: StorageClass
 metadata:
-  name: nfs-storage-class
-provisioner: k8s-sigs.io/second-nfs-subdir-external-provisioner
+  name: nfs-csi
+provisioner: nfs.csi.k8s.io
 parameters:
   server: 10.156.0.6
-  path: /mnt/disks/todoapp-database-disk/kubernetes
-#kubernetes.io/nfs
----
+  share: /mnt/disks/todoapp-database-disk/kubernetes
+  # csi.storage.k8s.io/provisioner-secret is only needed for providing mountOptions in DeleteVolume
+  # csi.storage.k8s.io/provisioner-secret-name: "mount-options"
+  # csi.storage.k8s.io/provisioner-secret-namespace: "default"
+reclaimPolicy: Delete
+volumeBindingMode: Immediate
+mountOptions:
+  - nfsvers=4.1
 
-apiVersion: v1
-kind: PersistentVolume
-metadata:
-  name: mongo-pv
-spec:
-  capacity:
-    storage: 1Gi
-  accessModes:
-    - ReadWriteMany
-  persistentVolumeReclaimPolicy: Retain
-  storageClassName: nfs-storage-class
-  nfs:
-    server: 10.156.0.6
-    path: /mnt/disks/todoapp-database-disk/kubernetes
-  mountOptions: 
-    - nfsvers=4.1
+# ---
 
----
-
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: mongo-pvc
-  namespace: todo-app
-spec:
-  accessModes:
-    - ReadWriteMany
-  resources:
-    requests:
-      storage: 1Gi
-  storageClassName: nfs-storage-class
+# apiVersion: v1
+# kind: PersistentVolumeClaim
+# metadata:
+#   name: mongo-nfs-pvc
+#   namespace: todo-app
+# spec:
+#   accessModes:
+#     - ReadWriteMany
+#   storageClassName: nfs-client
+#   resources:
+#     requests:
+#       storage: 1Gi
 
 ---
 
@@ -51,7 +38,7 @@ metadata:
   namespace: todo-app
 spec:
   serviceName: mongo-service
-  replicas: 3
+  replicas: 1
   selector:
     matchLabels:
       app: mongo-statefulset
@@ -72,7 +59,7 @@ spec:
           ports:
             - containerPort: 27017
           volumeMounts:
-            - name: mongo-data
+            - name: mongodatavol
               mountPath: /data/db
           livenessProbe:
             exec:
@@ -92,18 +79,18 @@ spec:
             initialDelaySeconds: 5
             timeoutSeconds: 5
       volumes:
-        - name: mongo-data
+        - name: mongodatavol
           persistentVolumeClaim:
-            claimName: mongo-pvc
-# volumeClaimTemplates:
-# - metadata:
-#     name: mongo-data
-#   spec:
-#     accessModes: ["ReadWriteMany"]
-#     resources:
-#       requests:
-#         storage: 1Gi
-#     storageClassName: nfs-storage-class
+            claimName: mongo-nfs-pvc
+  volumeClaimTemplates:
+  - metadata:
+      name: mongodatavol
+    spec:
+      accessModes: ["ReadWriteOnce"]
+      resources:
+        requests:
+          storage: 1Gi
+      storageClassName: nfs-csi
 
 ---
 
