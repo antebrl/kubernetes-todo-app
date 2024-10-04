@@ -1,3 +1,4 @@
+---
 apiVersion: storage.k8s.io/v1
 kind: StorageClass
 metadata:
@@ -5,14 +6,89 @@ metadata:
 provisioner: nfs.csi.k8s.io
 parameters:
   server: 10.156.0.6
-  share: /mnt/disks/todoapp-database-disk/kubernetes
+  share: /mnt/disks/todoapp-database-disk/kubernetes/todo-app
   # csi.storage.k8s.io/provisioner-secret is only needed for providing mountOptions in DeleteVolume
   # csi.storage.k8s.io/provisioner-secret-name: "mount-options"
   # csi.storage.k8s.io/provisioner-secret-namespace: "default"
-reclaimPolicy: Delete
+reclaimPolicy: Retain
 volumeBindingMode: Immediate
 mountOptions:
   - nfsvers=4.1
+
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  annotations:
+    pv.kubernetes.io/provisioned-by: nfs.csi.k8s.io
+  name: pv-nfs-0
+spec:
+  capacity:
+    storage: 1Gi
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: nfs-csi
+  mountOptions:
+    - nfsvers=4.1
+  csi:
+    driver: nfs.csi.k8s.io
+    # volumeHandle format: {nfs-server-address}#{sub-dir-name}#{share-name}
+    # make sure this value is unique for every share in the cluster
+    volumeHandle: 10.156.0.6/mnt/disks/todoapp-database-disk/kubernetes#todo-app#mongo-vol-0
+    volumeAttributes:
+      server: 10.156.0.6
+      share: /mnt/disks/todoapp-database-disk/kubernetes/todo-app/mongo-vol-0
+
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  annotations:
+    pv.kubernetes.io/provisioned-by: nfs.csi.k8s.io
+  name: pv-nfs-1
+spec:
+  capacity:
+    storage: 1Gi
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: nfs-csi
+  mountOptions:
+    - nfsvers=4.1
+  csi:
+    driver: nfs.csi.k8s.io
+    # volumeHandle format: {nfs-server-address}#{sub-dir-name}#{share-name}
+    # make sure this value is unique for every share in the cluster
+    volumeHandle: 10.156.0.6/mnt/disks/todoapp-database-disk/kubernetes#todo-app#mongo-vol-1
+    volumeAttributes:
+      server: 10.156.0.6
+      share: /mnt/disks/todoapp-database-disk/kubernetes/todo-app/mongo-vol-1
+
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  annotations:
+    pv.kubernetes.io/provisioned-by: nfs.csi.k8s.io
+  name: pv-nfs-2
+spec:
+  capacity:
+    storage: 1Gi
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: nfs-csi
+  mountOptions:
+    - nfsvers=4.1
+  csi:
+    driver: nfs.csi.k8s.io
+    # volumeHandle format: {nfs-server-address}#{sub-dir-name}#{share-name}
+    # make sure this value is unique for every share in the cluster
+    volumeHandle: 10.156.0.6/mnt/disks/todoapp-database-disk/kubernetes#todo-app#mongo-vol-2
+    volumeAttributes:
+      server: 10.156.0.6
+      share: /mnt/disks/todoapp-database-disk/kubernetes/todo-app/mongo-vol-2
 
 # ---
 
@@ -38,7 +114,7 @@ metadata:
   namespace: todo-app
 spec:
   serviceName: mongo-service
-  replicas: 1
+  replicas: 3
   selector:
     matchLabels:
       app: mongo-statefulset
@@ -85,6 +161,7 @@ spec:
   volumeClaimTemplates:
   - metadata:
       name: mongodatavol
+      namespace: todo-app
     spec:
       accessModes: ["ReadWriteOnce"]
       resources:
@@ -106,6 +183,7 @@ spec:
     app: mongo-statefulset
   ports:
     - port: 27017
+      protocol: TCP
       targetPort: 27017
 
 
