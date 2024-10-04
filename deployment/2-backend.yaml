@@ -19,7 +19,7 @@ spec:
         imagePullPolicy: Always
         env:
         - name: MONGO_URL
-          value: "mongodb://mongo-service:27017"
+          value: "mongodb://mongo-statefulset-0.mongo-service.todo-app.svc.cluster.local:27017,mongo-statefulset-1.mongo-service.todo-app.svc.cluster.local:27017,mongo-statefulset-2.mongo-service.todo-app.svc.cluster.local:27017/?replicaSet=rs0"
         - name: DATABASE_NAME
           value: "todo_app"
         - name: COLLECTION_NAME
