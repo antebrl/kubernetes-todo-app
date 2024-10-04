@@ -1,0 +1,66 @@
+1. Node Exporter Metriken
+CPU-Auslastung: Metriken, die die CPU-Auslastung des Systems anzeigen.
+
+node_cpu_seconds_total: Zeigt die Zeit an, die die CPU in verschiedenen Modi (z.B. idle, system, user) verbracht hat.
+rate(node_cpu_seconds_total{mode="idle"}[5m]): CPU-Idle-Zeit über einen Zeitraum von 5 Minuten.
+
+Speichernutzung: Informationen über genutzten, freien und verfügbaren Speicher.
+node_memory_MemAvailable_bytes: Verfügbarer Speicher.
+node_memory_MemTotal_bytes - node_memory_MemFree_bytes: Genutzter Speicher.
+
+Festplattenspeicher: Überwachung des freien und genutzten Festplattenspeichers.
+node_filesystem_avail_bytes: Verfügbarer Festplattenspeicher.
+node_filesystem_size_bytes: Gesamter Festplattenspeicher.
+
+Netzwerknutzung: Überwachung des Netzwerks.
+rate(node_network_receive_bytes_total[5m]): Empfangene Bytes über das Netzwerk in den letzten 5 Minuten.
+rate(node_network_transmit_bytes_total[5m]): Gesendete Bytes über das Netzwerk in den letzten 5 Minuten.
+
+2. Kubernetes-spezifische Metriken
+Pod-Status: Überwachung des Status der Pods in deinem Cluster.
+
+kube_pod_status_phase: Zeigt den Status von Pods an (Pending, Running, Succeeded, Failed).
+kube_pod_container_status_restarts_total: Zeigt die Anzahl der Neustarts eines Containers in einem Pod.
+
+Ressourcennutzung von Pods: CPU- und Speichernutzung von Pods.
+container_cpu_usage_seconds_total: Gesamtzahl der CPU-Sekunden, die von Containern verwendet wurden.
+container_memory_usage_bytes: Speichernutzung eines Containers.
+
+Pod-Neustarts:
+kube_pod_container_status_restarts_total: Zeigt, wie oft ein Container in einem Pod neu gestartet wurde.
+Knotenstatus:
+
+kube_node_status_condition: Gibt den Status der Knoten an (Ready, OutOfDisk, MemoryPressure).
+
+3. Loki/Logging-spezifische Metriken
+Loki Speicherverbrauch: Verfolge den Speicher, der von Loki verwendet wird.
+loki_ingester_memory_chunks: Anzahl der Chunks im Speicher.
+Loki Anfragen pro Sekunde:
+rate(loki_request_duration_seconds_count[5m]): Zeigt die Anzahl der Anfragen an Loki pro Sekunde in den letzten 5 Minuten.
+
+Promtail Log-Ingestion:
+promtail_entries_processed_total: Zeigt die Gesamtzahl der verarbeiteten Log-Einträge durch Promtail.
+
+4. Prometheus-spezifische Metriken
+
+Abfragezeiten:
+prometheus_http_request_duration_seconds_bucket: Zeit, die benötigt wird, um HTTP-Anfragen zu Prometheus zu verarbeiten.
+
+Speicherverbrauch von Prometheus:
+prometheus_tsdb_head_series: Anzahl der Time-Series, die im Speicher gespeichert sind.
+
+Anzahl der aktiven Targets:
+up: Gibt an, ob ein Scrape-Target erreichbar ist oder nicht (1 für erreichbar, 0 für nicht erreichbar).
+Beispielabfragen
+
+CPU-Auslastung über die letzten 5 Minuten:
+100 - (avg(rate(node_cpu_seconds_total{mode="idle"}[5m])) by (instance) * 100)
+
+Gesamtspeichernutzung aller Nodes:
+sum(node_memory_MemTotal_bytes - node_memory_MemFree_bytes)
+
+Festplattenspeicher, der auf einem bestimmten Node verfügbar ist:
+node_filesystem_avail_bytes{instance="your-node"}
+
+Neustarts von Containern in den letzten 5 Minuten:
+increase(kube_pod_container_status_restarts_total[5m])
