@@ -4,7 +4,7 @@ metadata:
   name: frontend-deployment
   namespace: todo-app
 spec:
-  replicas: 1
+  replicas: 3
   selector:
     matchLabels:
       app: frontend-deployment
@@ -21,7 +21,14 @@ spec:
         - name: REACT_APP_BACKEND_URL
           value: "http://backend-service:8000/"
         ports:
-        - containerPort: 5173  
+        - containerPort: 80  
+        resources:
+          requests:
+            cpu: "200m"         
+            memory: "256Mi"      
+          limits:
+            cpu: "500m"        
+            memory: "512Mi"
       imagePullSecrets:
       - name: gitlab-registry-key
 
@@ -36,7 +43,29 @@ spec:
   type: NodePort
   ports:
   - port: 80                
-    targetPort: 5173  
+    targetPort: 80  
     nodePort: 30080               
   selector:
     app: frontend-deployment
+  sessionAffinity: ClientIP  
+
+---
+
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-traffic-to-frontend
+  namespace: todo-app
+spec:
+  podSelector:
+    matchLabels:
+      app: frontend-deployment
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - ipBlock:
+        cidr: 0.0.0.0/0  # change to internal ip range later on
+    ports:
+    - protocol: TCP
+      port: 80

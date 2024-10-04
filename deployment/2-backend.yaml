@@ -4,7 +4,7 @@ metadata:
   name: backend-deployment
   namespace: todo-app
 spec:
-  replicas: 1
+  replicas: 3
   selector:
     matchLabels:
       app: backend-deployment
@@ -26,6 +26,13 @@ spec:
           value: "todo_items"
         ports:
         - containerPort: 8000
+        resources:
+          requests:
+            cpu: "200m"         
+            memory: "256Mi"    
+          limits:
+            cpu: "500m"        
+            memory: "512Mi"
       imagePullSecrets:
       - name: gitlab-registry-key
 
@@ -44,3 +51,24 @@ spec:
     nodePort: 30090          
   selector:
     app: backend-deployment
+
+---
+
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-traffic-to-backend
+  namespace: todo-app
+spec:
+  podSelector:
+    matchLabels:
+      app: backend-deployment
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - ipBlock:
+        cidr: 0.0.0.0/0  # change to internal ip range later on
+    ports:
+    - protocol: TCP
+      port: 8000
