@@ -57,7 +57,7 @@ spec:
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: allow-backend-to-database
+  name: allow-traffic-to-backend
   namespace: todo-app
 spec:
   podSelector:
@@ -68,7 +68,7 @@ spec:
   ingress:
   - from:
     - ipBlock:
-        cidr: 0.0.0.0/0  #change to internal ip range later on
+        cidr: 0.0.0.0/0  # change to internal ip range later on
     ports:
     - protocol: TCP
       port: 8000

@@ -21,14 +21,14 @@ spec:
         - name: REACT_APP_BACKEND_URL
           value: "http://backend-service:8000/"
         ports:
-        - containerPort: 5173  
+        - containerPort: 80  
         resources:
           requests:
-            cpu: "100m"         
-            memory: "128Mi"      
+            cpu: "200m"         
+            memory: "256Mi"      
           limits:
-            cpu: "300m"        
-            memory: "256Mi"
+            cpu: "500m"        
+            memory: "512Mi"
       imagePullSecrets:
       - name: gitlab-registry-key
 
@@ -43,10 +43,11 @@ spec:
   type: NodePort
   ports:
   - port: 80                
-    targetPort: 5173  
+    targetPort: 80  
     nodePort: 30080               
   selector:
     app: frontend-deployment
+  sessionAffinity: ClientIP  
 
 ---
 
@@ -64,7 +65,7 @@ spec:
   ingress:
   - from:
     - ipBlock:
-        cidr: 0.0.0.0/0  #change to internal ip range later on
+        cidr: 0.0.0.0/0  # change to internal ip range later on
     ports:
     - protocol: TCP
-      port: 5173
+      port: 80
