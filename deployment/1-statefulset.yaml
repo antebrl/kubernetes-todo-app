@@ -1,0 +1,196 @@
+---
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: nfs-csi
+provisioner: nfs.csi.k8s.io
+parameters:
+  server: 10.156.0.6
+  share: /mnt/disks/todoapp-database-disk/kubernetes/todo-app
+  # csi.storage.k8s.io/provisioner-secret is only needed for providing mountOptions in DeleteVolume
+  # csi.storage.k8s.io/provisioner-secret-name: "mount-options"
+  # csi.storage.k8s.io/provisioner-secret-namespace: "default"
+reclaimPolicy: Retain
+volumeBindingMode: Immediate
+mountOptions:
+  - nfsvers=4.1
+
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  annotations:
+    pv.kubernetes.io/provisioned-by: nfs.csi.k8s.io
+  name: pv-nfs-0
+spec:
+  capacity:
+    storage: 1Gi
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: nfs-csi
+  mountOptions:
+    - nfsvers=4.1
+  csi:
+    driver: nfs.csi.k8s.io
+    # volumeHandle format: {nfs-server-address}#{sub-dir-name}#{share-name}
+    # make sure this value is unique for every share in the cluster
+    volumeHandle: 10.156.0.6/mnt/disks/todoapp-database-disk/kubernetes#todo-app#mongo-vol-0
+    volumeAttributes:
+      server: 10.156.0.6
+      share: /mnt/disks/todoapp-database-disk/kubernetes/todo-app/mongo-vol-0
+
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  annotations:
+    pv.kubernetes.io/provisioned-by: nfs.csi.k8s.io
+  name: pv-nfs-1
+spec:
+  capacity:
+    storage: 1Gi
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: nfs-csi
+  mountOptions:
+    - nfsvers=4.1
+  csi:
+    driver: nfs.csi.k8s.io
+    # volumeHandle format: {nfs-server-address}#{sub-dir-name}#{share-name}
+    # make sure this value is unique for every share in the cluster
+    volumeHandle: 10.156.0.6/mnt/disks/todoapp-database-disk/kubernetes#todo-app#mongo-vol-1
+    volumeAttributes:
+      server: 10.156.0.6
+      share: /mnt/disks/todoapp-database-disk/kubernetes/todo-app/mongo-vol-1
+
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  annotations:
+    pv.kubernetes.io/provisioned-by: nfs.csi.k8s.io
+  name: pv-nfs-2
+spec:
+  capacity:
+    storage: 1Gi
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: nfs-csi
+  mountOptions:
+    - nfsvers=4.1
+  csi:
+    driver: nfs.csi.k8s.io
+    # volumeHandle format: {nfs-server-address}#{sub-dir-name}#{share-name}
+    # make sure this value is unique for every share in the cluster
+    volumeHandle: 10.156.0.6/mnt/disks/todoapp-database-disk/kubernetes#todo-app#mongo-vol-2
+    volumeAttributes:
+      server: 10.156.0.6
+      share: /mnt/disks/todoapp-database-disk/kubernetes/todo-app/mongo-vol-2
+
+# ---
+
+# apiVersion: v1
+# kind: PersistentVolumeClaim
+# metadata:
+#   name: mongo-nfs-pvc
+#   namespace: todo-app
+# spec:
+#   accessModes:
+#     - ReadWriteMany
+#   storageClassName: nfs-client
+#   resources:
+#     requests:
+#       storage: 1Gi
+
+---
+
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mongo-statefulset
+  namespace: todo-app
+spec:
+  serviceName: mongo-service
+  replicas: 3
+  selector:
+    matchLabels:
+      app: mongo-statefulset
+  template:
+    metadata:
+      labels:
+        app: mongo-statefulset
+    spec:
+      containers:
+        # Hauptcontainer für MongoDB
+        - name: mongo
+          image: mongo:8.0.0
+          command: 
+            - mongod 
+            - "--bind_ip_all"
+            - "--replSet"
+            - "rs0"
+          ports:
+            - containerPort: 27017
+          volumeMounts:
+            - name: mongodatavol
+              mountPath: /data/db
+          livenessProbe:
+            exec:
+              command:
+                - mongo
+                - --disableImplicitSessions
+                - --eval
+                - "db.adminCommand('ping')"
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            timeoutSeconds: 5
+            successThreshold: 1
+            failureThreshold: 6
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "mongo --eval 'rs.isMaster()' || mongod --version"]
+            initialDelaySeconds: 5
+            timeoutSeconds: 5
+      volumes:
+        - name: mongodatavol
+          persistentVolumeClaim:
+            claimName: mongo-nfs-pvc
+  volumeClaimTemplates:
+  - metadata:
+      name: mongodatavol
+      namespace: todo-app
+    spec:
+      accessModes: ["ReadWriteOnce"]
+      resources:
+        requests:
+          storage: 1Gi
+      storageClassName: nfs-csi
+
+---
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: mongo-service
+  namespace: todo-app
+spec:
+  type: ClusterIP
+  clusterIP: None
+  selector:
+    app: mongo-statefulset
+  ports:
+    - port: 27017
+      protocol: TCP
+      targetPort: 27017
+
+
+
+
+
+
+
+
+
