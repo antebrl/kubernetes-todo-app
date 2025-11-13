@@ -1,50 +1,178 @@
-# Todo Full-Stack Web Application
+# Kubernetes Todo Application
 
-A minimalist task manager with dark mode.
+A production-ready, cloud-native todo application demonstrating enterprise Kubernetes features including high availability, scalability, security, and GitOps deployment.
 
-![iPad Demo](demo/iPad.jpeg)
-![iPhone 12 Pro Dark Mode Demo](demo/iPhone_12_Pro_dark_mode.jpeg)
+## 📋 Table of Contents
+- [Architecture Overview](#architecture-overview)
+- [Application Stack](#application-stack)
+- [Kubernetes Features](#kubernetes-features)
+- [Requirements Implementation](#requirements-implementation)
+- [Deployment Architecture](#deployment-architecture)
+- [Monitoring & Observability](#monitoring--observability)
+- [Getting Started](#getting-started)
 
-## Technologies
+---
 
-Frontend:
+## 🏗️ Architecture Overview
 
-- [React](https://reactjs.org/): A popular JavaScript library for building user interfaces.
-- [TypeScript](https://www.typescriptlang.org/): A statically typed superset of JavaScript that helps catch errors and improve code quality.
-- [Tailwind CSS](https://tailwindcss.com/): A utility-first CSS framework that enables rapid UI development.
-- [Axios](https://axios-http.com/): A promise-based HTTP client for making API requests from the browser.
-- [Vite](https://vitejs.dev/): A fast build tool and development server that enhances the frontend development experience.
+![Overall Architecture](docs/pictures/overall-architecture.png)
 
-Backend:
+### System Components
+- **Frontend**: React/TypeScript application with Tailwind CSS
+- **Backend**: FastAPI (Python) REST API
+- **Database**: MongoDB ReplicaSet (3 replicas) with persistent NFS storage
+- **CI/CD**: GitLab pipeline with ArgoCD for GitOps
+- **Monitoring**: Prometheus & Grafana stack with Loki for logging
 
-- [Python](https://www.python.org/): A versatile and widely used programming language.
-- [FastAPI](https://fastapi.tiangolo.com/): A modern, fast, web framework for building APIs with Python 3.7+ based on standard Python type hints.
-- [Pydantic](https://pydantic-docs.helpmanual.io/): A data validation and settings management library for Python. It is used with FastAPI for data validation.
-- [Uvicorn](https://www.uvicorn.org/): An ASGI server that runs the FastAPI application.
-- [MongoDB](https://www.mongodb.com/): A popular NoSQL database for storing and managing structured data.
-- [Motor](https://motor.readthedocs.io/): An asynchronous driver for MongoDB, designed for use with Python's asyncio library.
+![Nodes Architecture](docs/pictures/nodes-architecture.png)
 
-## Installation using Docker
+---
 
-To set up the application, follow these steps:
+## 🚀 Application Stack
 
-1. Clone this repository:
+![Application Overview](docs/pictures/application.png)
 
-```bash
-git clone https://github.com/lesskop/todo-fullstack.git
-cd todo-fullstack
+### Frontend
+- **Technology**: React 18 + TypeScript + Vite
+- **Styling**: Tailwind CSS
+- **Deployment**: 3 replicas with HPA (1-10 pods)
+- **Port**: NodePort 30080
+
+### Backend
+- **Framework**: FastAPI
+- **Language**: Python 3.11
+- **Deployment**: 3 replicas with HPA (1-10 pods)
+- **Port**: NodePort 30090
+
+### Database
+- **Type**: MongoDB 8.0.0 StatefulSet
+- **Replicas**: 3-node ReplicaSet
+- **Storage**: NFS-backed persistent volumes (1Gi per pod)
+- **Service**: Headless ClusterIP for direct pod communication
+
+---
+
+## ☸️ Kubernetes Features
+
+### Core Resources
+```yaml
+✓ Namespace (todo-app)
+✓ Deployments (Frontend & Backend)
+✓ StatefulSet (MongoDB)
+✓ Services (ClusterIP, NodePort)
+✓ PersistentVolumes & PersistentVolumeClaims
+✓ StorageClass (NFS-CSI)
+✓ ConfigMaps & Secrets
+✓ NetworkPolicies
+✓ HorizontalPodAutoscaler
+✓ ResourceQuota & LimitRange
+✓ RBAC (ClusterRole & RoleBindings)
 ```
 
-2. Build and start the application using Docker Compose:
+![Services with HPA](docs/pictures/services-overview-with-hpa.png)
 
-```bash
-docker-compose up -d
+---
+
+## 📊 Requirements Implementation
+
+### 1️⃣ Scalability
+- **Worker Nodes**: Multi-node cluster architecture
+- **HorizontalPodAutoscaler**: 
+  - Frontend & Backend: 1-10 replicas
+  - CPU threshold: 60%
+  - Automatic scaling based on load
+
+### 2️⃣ Availability
+- **Pod Distribution**: Spread across multiple nodes
+- **Replica Count**: 3 pods per service (Frontend/Backend)
+- **Rolling Updates**: Zero-downtime deployments
+  - Strategy: RollingUpdate
+  - Max surge/unavailable configured
+
+### 3️⃣ Security
+
+#### RBAC
+- **Read-Only Support User**: Limited cluster access
+- **ClusterRole**: `kube-reader-cluster-role`
+- **Permissions**: GET, LIST, WATCH on resources
+
+#### Resource Management
+```yaml
+ResourceQuota:
+  - CPU requests: 2 cores
+  - Memory requests: 4Gi
+  - CPU limits: 4 cores
+  - Memory limits: 8Gi
+  - Max services: 5
+
+LimitRange (per container):
+  - Default CPU: 200m
+  - Default Memory: 512Mi
+  - Max CPU: 500m
+  - Max Memory: 512Mi
 ```
 
-### Accessing the Application
+#### Network Security
+- **Namespaces**: Isolated `todo-app` namespace
+- **NetworkPolicies**: 
+  - Namespace isolation
+  - Controlled ingress to Frontend (port 80)
+  - Controlled ingress to Backend (port 8000)
 
-After successfully starting the application in Docker container, you can access the following endpoints:
+#### Secrets Management
+- **GitLab Registry Credentials**: Secure image pull
+- **Type**: `kubernetes.io/dockerconfigjson`
 
-- Todo: http://localhost:5173
+### 4️⃣ Resilience
 
-- FastAPI Swagger UI: http://localhost:8000/docs
+- **Self-Healing**: Kubernetes automatic pod restart & rescheduling
+- **GitOps**: ArgoCD continuous deployment from GitLab
+- **Load Balancing**: Service-level load distribution
+- **CI/CD Pipeline**: Automated testing and deployment
+
+![GitOps Flow](docs/pictures/gitops.png)
+
+### 5️⃣ Backup & Disaster Recovery
+
+- **Version Control**: All configuration in GitLab repository
+- **Persistent Storage**: 
+  - NFS-backed volumes
+  - ReclaimPolicy: Retain
+  - Data survives pod deletion
+- **StatefulSet**: Stable pod identities for database
+- **MongoDB ReplicaSet**: Data redundancy across 3 nodes
+
+![StatefulSet Architecture](docs/pictures/statefulset.png)
+
+---
+
+## 🌐 Deployment Architecture
+
+The application is deployed on a Google Cloud Platform (GCP) Kubernetes cluster with the following nodes:
+
+![GCP Deployment](docs/pictures/gcp-deployment.png)
+
+### NFS Storage Configuration
+
+![NFS Architecture](docs/pictures/nfs.png)
+
+- **NFS Server**: 10.156.0.6
+- **Share Path**: `/mnt/disks/todoapp-database-disk/kubernetes/todo-app`
+- **StorageClass**: `nfs-csi` with NFSv4.1
+- **Persistent Volumes**: 3 dedicated PVs (pv-nfs-0, pv-nfs-1, pv-nfs-2)
+- **Reclaim Policy**: Retain
+
+---
+
+## 📈 Monitoring & Observability
+
+### Prometheus & Grafana
+- Metrics collection and visualization
+- Resource usage monitoring
+- Custom dashboards for application metrics
+
+### Loki
+- Centralized logging
+- Log aggregation from all pods
+- Query and analysis capabilities
+
